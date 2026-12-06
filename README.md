@@ -114,7 +114,7 @@ Every badge, chip and button is explained in the app: **KEY** in the header, **F
 
 ## Testing and limitations
 
-Tested with automated suites on dummy data and simulated PCs (see [TEST_REPORT.md](TEST_REPORT.md)). Not every real game or controller has been tried, and neither has the real SteamGridDB API or a physical external drive. **Back up your saves first.**
+Tested with automated suites on dummy data and simulated PCs (see [TEST_REPORT.md](TEST_REPORT.md)), and confirmed working in real-world use on a second PC. Not every game, controller or drive has been tried. **Back up your saves first.**
 
 - Windows only.
 - Detection is a heuristic. Check what it proposes.
