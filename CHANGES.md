@@ -1,5 +1,10 @@
 # Portable Game Hub - changes
 
+## Unreleased (after v1.3)
+- Header hints are clickable chips with keyboard shortcuts (Enter, O, Esc, T, S, L, F, M, F1); panels have a BACK button.
+- Typing a name that starts with O, T, S, L, F or M now needs Shift for the first letter.
+- KEY screen explaining every badge, chip and button, built from the same list the tiles use.
+
 ## v1.3 public release
 - Removed the built-in per-game save rules and the emulator-specific save hints. Saved rules in an existing config keep working.
 - Launcher source (`src\launcher`) and `build.ps1` added; tests use relative paths and fictional games.

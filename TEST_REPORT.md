@@ -20,6 +20,14 @@ local mock server (`tests\Mock-Sgdb.ps1`, 127.0.0.1:8765). Run on Windows 11 on 
 
 Test-Pad and Test-Window are timing-sensitive: run them alone.
 
+## Added after v1.3
+| Suite | Result |
+|---|---|
+| Test-Chips (header chips and shortcuts) | 42 passed |
+| Test-Key (badge list completeness, KEY screen) | 20 passed |
+
+The other suites above were re-run after these changes with the same results.
+
 ## Not covered
 - The real SteamGridDB API. The mock follows the v2 behaviour as understood when it was written; parameter and field names,
   status codes, rate limits and endpoints are unconfirmed. Use TEST KEY first, then check CONSOLE.

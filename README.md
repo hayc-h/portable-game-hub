@@ -75,20 +75,28 @@ Go to **MORE > SETTINGS > STEAMGRIDDB**, enter your own key (steamgriddb.com > P
 | Action | Xbox | PlayStation | Keyboard | Mouse |
 |---|---|---|---|---|
 | Move | D-pad / left stick | D-pad / left stick | Arrows | Click |
-| Launch | A | Cross (or Square) | Enter | Double-click |
-| Game options | Y | Triangle | Space / Menu key | Right-click |
-| Back | B | Circle | Esc | |
-| Switch HOME / CONSOLE | LB / RB | L1 / R1 | | Click tab |
-| Sort | X | | F3 | |
-| Previous / next letter | LT / RT | L2 / R2 | Letter keys | |
-| Search | View | | Ctrl+F | |
-| MORE menu | Menu | Options / Start | F4 | |
+| Launch | A | Cross (or Square) | Enter | Double-click, LAUNCH chip |
+| Game options | Y | Triangle | O, Space or Menu key | Right-click, OPTIONS chip |
+| Back / clear search | B | Circle | Esc | BACK chip or button |
+| Switch HOME / CONSOLE | LB / RB | L1 / R1 | T or Ctrl+Tab | Tab header, TABS chip |
+| Sort | X | Square* | S or F3 | SORT chip |
+| Next letter | RT (LT back) | R2 (L2 back) | L or Page Down (Page Up back) | LETTER chip |
+| Search | View | Share | F or Ctrl+F | SEARCH chip |
+| MORE menu | Menu | Options | M or F4 | MORE chip |
+| Key (badge legend) | Menu > KEY | Options > KEY | F1 | KEY chip |
 
-F2 toggles favourite and F5 refreshes. Controller input is read only while the hub is the active window. B never closes the hub.
+\*On generic DirectInput pads, Square launches by default; see the button table below.
 
+The header chips show keyboard keys while no controller is detected. **Tab / Shift+Tab** moves between the grid and the chips. Type a game's name to jump to it; if it starts with O, T, S, L, F or M, hold **Shift** for the first letter. F2 toggles favourite and F5 refreshes. Controller input is read only while the hub is the active window. B never closes the hub.
 In the folder picker: **A** opens or selects, **B** goes up one level, **LB / RB** switch between quick locations and folders.
 
 **PlayStation pads** that appear as generic DirectInput controllers use the button table `$script:DInputMap` near the top of the script. Button numbers vary between pads and drivers: check yours in **MORE > CONTROLLER TEST** and edit the table if needed.
+
+## The Key
+
+Every badge, chip and button is explained in the app: **KEY** in the header, **F1**, or **MENU > KEY**.
+
+![The Key](docs/images/key-1080p.png)
 
 ## Safety design
 

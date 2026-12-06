@@ -44,11 +44,11 @@ $ctrl = [System.Windows.Input.ModifierKeys]::Control
 
 NAdd (NWait { (@($script:Games | Where-Object { $_.ModeText -eq 'SCANNING...' }).Count -eq 0) -and $script:Games.Count -ge 8 } 80 'background exe scan finishes')
 NAdd { Set-Setting 'Sort' 'AZ'; Rebuild-GameList $null; $script:GameList.SelectedIndex = 0; Set-PadFocus 'List' }
-NAdd { NCheck 'eight chips, each with a tooltip naming its key' ($script:HintChips.Count -eq 8 -and @($script:HintChips.Values | Where-Object { $_.ToolTip -match '\(.+\)' }).Count -eq 8) }
+NAdd { NCheck 'nine chips, each with a tooltip naming its key' ($script:HintChips.Count -eq 9 -and @($script:HintChips.Values | Where-Object { $_.ToolTip -match '\(.+\)' }).Count -eq 9) }
 
 # labels. The pad summary is set by hand; stop the 2 s poll from overwriting it.
 NAdd { $script:RealCheck = ${function:Check-PadConnection}; Set-Item function:script:Check-PadConnection {}; $script:PadSummary = '0/0'; Update-Hints }
-NAdd { NCheck 'no controller: chips show keys' ((@('Launch','Options','Back','Tabs','Sort','Letter','Search','More' | ForEach-Object { Label $_ }) -join ',') -ceq 'Enter,O,Esc,T,S,L,F,M') }
+NAdd { NCheck 'no controller: chips show keys' ((@('Launch','Options','Back','Tabs','Sort','Letter','Search','More','Key' | ForEach-Object { Label $_ }) -join ',') -ceq 'Enter,O,Esc,T,S,L,F,M,F1') }
 NAdd { $script:PadSummary = '1/0'; $script:PadKind = 'Xbox'; Update-Hints }
 NAdd { NCheck 'Xbox pad: Xbox names' ((Label 'Launch') -ceq 'A' -and (Label 'Tabs') -ceq 'LB / RB' -and (Label 'More') -ceq 'MENU') }
 NAdd { $script:PadSummary = '0/1'; $script:PadKind = 'PlayStation'; Update-Hints }
@@ -141,7 +141,7 @@ NAdd {
 NAdd { NCheck 'Enter on the focused chip presses it and focus stays there' ((Sort-Now) -eq 'Recent' -and $script:HintChips['Sort'].IsKeyboardFocused -and -not $script:Busy); Set-Setting 'Sort' 'AZ'; Rebuild-GameList $null; $script:GameList.SelectedIndex = 0 }
 NAdd { [void](NKey 'Right') }
 NAdd { NCheck 'an arrow returns to the grid and moves one tile' ($script:GameList.IsKeyboardFocusWithin -and (NSel) -eq 1) }
-NAdd { for ($i = 0; $i -lt 8; $i++) { [void](NKey 'Tab') } }
+NAdd { for ($i = 0; $i -lt 9; $i++) { [void](NKey 'Tab') } }
 NAdd { NCheck 'Tab wraps round to the grid, selection unchanged' ($script:GameList.IsKeyboardFocusWithin -and (NSel) -eq 1) }
 NAdd { [void]$script:HintChips['Sort'].Focus(); $m = New-Object System.Windows.Input.MouseButtonEventArgs([System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left); $m.RoutedEvent = [System.Windows.UIElement]::PreviewMouseLeftButtonDownEvent; $script:HintChips['Sort'].RaiseEvent($m); Click 'Sort' }
 NAdd { NCheck 'a mouse click on a chip runs it and hands focus back to the grid' ((Sort-Now) -eq 'Recent' -and $script:GameList.IsKeyboardFocusWithin); Set-Setting 'Sort' 'AZ' }

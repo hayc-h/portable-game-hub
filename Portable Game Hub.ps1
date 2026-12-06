@@ -473,7 +473,7 @@ function Show-PadModal($ctx) {
     $back = $w.FindName('DBack')
     if ($back) { $back.Add_Click({ param($s, $e) try { $cx = [System.Windows.Window]::GetWindow($s).Tag; if ($cx.OnEvent) { Play-Ui (Sound-For 'B'); & $cx.OnEvent $cx 'B' } } catch { Write-Console "Dialog error: $($_.Exception.Message)" } }) }
     $w.Add_PreviewKeyDown({ param($s, $e) try { Dlg-Key $s $e } catch { Write-Console "Dialog error: $($_.Exception.Message)" } })
-    $w.Add_Loaded({ param($s, $e) try { Dlg-SetFocus $s.Tag $s.Tag.Index; [void]$s.Activate(); if ($s.Tag.DMsgScroll.ScrollableHeight -gt 0) { $s.Tag.DHint.Text = "UP / DOWN scrolls the text.   " + $s.Tag.DHint.Text } } catch {} })
+    $w.Add_Loaded({ param($s, $e) try { Dlg-SetFocus $s.Tag $s.Tag.Index; [void]$s.Activate(); if ($s.Tag.DMsgScroll.ScrollableHeight -gt 0 -and $s.Tag.DTitle.Text -ne 'Key') { $s.Tag.DHint.Text = "UP / DOWN scrolls the text.   " + $s.Tag.DHint.Text } } catch {} })
     $t = New-Object Windows.Threading.DispatcherTimer
     $t.Interval = [TimeSpan]::FromMilliseconds(60)
     $t.Tag = $ctx
@@ -1950,30 +1950,82 @@ function Get-SaveLabel([string]$name) {
 }
 
 # ---- display-only helpers for the interface (colours, chip text). They do not read or change any save data.
+# THE ONE LIST of every badge and indicator. Tiles, details-bar chips, tooltips and the KEY screen are all built from it.
+#   Where: tile (corner badge) | outline | mode / save / art (details-bar chips) | footer
+$script:BadgeDefs = @(
+    @{ Id = 'warn';     Where = 'tile'; Slot = 'warn'; Symbol = '!';     Fg = '#FFC24D'; Name = 'Needs attention';      Meaning = 'The game needs its EXE chosen, or its save location confirmed on the next launch. Hover it to see which.' }
+    @{ Id = 'fav';      Where = 'tile'; Slot = 'fav';  Symbol = [string][char]0x2605; Fg = '#FFD76A'; Name = 'Favourite'; Meaning = 'You marked this game as a favourite.' }
+    @{ Id = 'junction'; Where = 'tile'; Slot = 'save'; Symbol = 'J';     Fg = '#9FD6FF'; Name = 'Junction';             Meaning = 'Saves are linked straight to the drive. Also shown when a game uses a junction for some folders and copy + sync for others.' }
+    @{ Id = 'copy';     Where = 'tile'; Slot = 'save'; Symbol = 'C';     Fg = '#9FD6FF'; Name = 'Copy and sync';        Meaning = 'Saves are copied from the drive before play and synced back when you quit.' }
+    @{ Id = 'ingame';   Where = 'tile'; Slot = 'save'; Symbol = 'G';     Fg = '#9FD6FF'; Name = 'Saves in game folder'; Meaning = 'Saves already live inside the game folder, so they travel with the game.' }
+    @{ Id = 'art';      Where = 'tile'; Slot = 'art';  Symbol = 'ART ?'; Fg = '#FFD27A'; Name = 'No artwork picked';    Meaning = 'SteamGridDB had no confident match, or no suitable picture. Use ART in the game options.' }
+
+    @{ Id = 'selected'; Where = 'outline'; Color = '#FFE680'; Thick = 5; Dim = 1.0; Name = 'Yellow outline'; Meaning = 'The selected game.' }
+    @{ Id = 'hover';    Where = 'outline'; Color = '#8FC4FF'; Thick = 3; Dim = 1.0; Name = 'Blue outline';   Meaning = 'The mouse pointer is over this tile.' }
+    @{ Id = 'hidden';   Where = 'outline'; Color = '#00000000'; Thick = 0; Dim = 0.5; Name = 'Faded tile';   Meaning = 'A hidden game, listed because SHOW HIDDEN GAMES is on.' }
+
+    @{ Id = 'configured';   Where = 'mode'; Match = '^Configured$';      Text = 'CONFIGURED';    Bg = '#1E2A45'; Fg = '#C3D1EA'; Name = 'Configured';     Meaning = 'The EXE for this game has been chosen and saved.' }
+    @{ Id = 'autoexe';      Where = 'mode'; Match = '^Auto-detected$';   Text = 'AUTO-DETECTED'; Bg = '#1E2A45'; Fg = '#C3D1EA'; Name = 'Auto-detected';  Meaning = 'Only one program was found, so it is used.' }
+    @{ Id = 'scanning';     Where = 'mode'; Match = '^Scanning';         Text = 'SCANNING...';   Bg = '#1E2A45'; Fg = '#C3D1EA'; Name = 'Scanning';       Meaning = 'The game folder is still being searched for programs.' }
+    @{ Id = 'needssetup';   Where = 'mode'; Match = '^Needs setup$';     Text = 'NEEDS SETUP';   Bg = '#5A430F'; Fg = '#FFD27A'; Name = 'Needs setup';    Meaning = 'No usable EXE yet. Open the game options and choose CHOOSE EXE.' }
+    @{ Id = 'chooseexe';    Where = 'mode'; Match = 'launch options';    Text = '2 LAUNCH OPTIONS - CHOOSE EXE'; Bg = '#5A430F'; Fg = '#FFD27A'; Name = 'Choose EXE'; Meaning = 'Several programs were found (the number varies). Pick one with CHOOSE EXE.' }
+    @{ Id = 'noexe';        Where = 'mode'; Match = '^No EXE';           Text = 'NO EXE FOUND';  Bg = '#5A430F'; Fg = '#FFD27A'; Name = 'No EXE found';   Meaning = 'No program was found in the game folder. Use CHOOSE EXE.' }
+
+    @{ Id = 'save-detect';   Where = 'save'; Text = 'AUTO-DETECT ON PLAY';  Bg = '#14444A'; Fg = '#8EEAF2'; Name = 'Auto-detect on play'; Meaning = "Press A to launch: the hub finds this game's saves and settings and sets them up once." }
+    @{ Id = 'save-junction'; Where = 'save'; Text = 'JUNCTION';             Bg = '#12406E'; Fg = '#9AD7FF'; Name = 'Junction';            Meaning = 'Saves and settings are linked straight to the SSD, so every PC sees the same progress.' }
+    @{ Id = 'save-copy';     Where = 'save'; Text = 'COPY + SYNC';          Bg = '#3A2A6B'; Fg = '#D3C4FF'; Name = 'Copy and sync';       Meaning = 'Saves are copied from the SSD before play and synced back when you quit.' }
+    @{ Id = 'save-mixed';    Where = 'save'; Text = 'JUNCTION + COPY';      Bg = '#3A2A6B'; Fg = '#D3C4FF'; Name = 'Both methods';        Meaning = 'Some folders are linked to the SSD, others are copied before play and synced back afterwards.' }
+    @{ Id = 'save-ingame';   Where = 'save'; Text = 'SAVES IN GAME FOLDER'; Bg = '#12432C'; Fg = '#8DEFB3'; Name = 'Saves in game folder'; Meaning = 'Saves already live inside the game folder on the SSD, so they travel with the game.' }
+    @{ Id = 'save-none';     Where = 'save'; Text = 'NOT MANAGED';          Bg = '#38405A'; Fg = '#D0D8EA'; Name = 'Not managed';         Meaning = 'No save redirection for this game. Its portable folder is not touched. Use SAVE SETUP when you are ready.' }
+    @{ Id = 'save-folders';  Where = 'save'; Text = 'x2';                   Bg = '#12406E'; Fg = '#9AD7FF'; Name = 'Number of folders';   Meaning = 'Added after the method when more than one folder is managed (x2, x3...).' }
+    @{ Id = 'save-confirm';  Where = 'save'; Text = 'CONFIRM ON PLAY';      Bg = '#5A430F'; Fg = '#FFD27A'; Name = 'Confirm on play';     Meaning = 'Launch once (A) to confirm where this game keeps its saves on this PC.' }
+
+    @{ Id = 'art-nomatch'; Where = 'art'; Match = '^(nomatch|ambiguous)$'; Text = 'ART NOT MATCHED'; Bg = '#4A3A12'; Fg = '#FFD27A'; Name = 'Art not matched'; Meaning = 'SteamGridDB could not pick the game with confidence. Choose it yourself with ART.' }
+    @{ Id = 'art-none';    Where = 'art'; Match = '^noart$';               Text = 'NO ART FOUND';    Bg = '#4A3A12'; Fg = '#FFD27A'; Name = 'No art found';    Meaning = 'The game was matched, but there is no suitable picture for it.' }
+
+    @{ Id = 'safe'; Where = 'footer'; Match = '^SAFE TO UNPLUG';  Text = 'SAFE TO UNPLUG'; Bg = '#00000000'; Fg = '#7FE3A8'; Name = 'Safe to unplug'; Meaning = 'Nothing is running or being copied.' }
+    @{ Id = 'busy'; Where = 'footer'; Match = '^DO NOT UNPLUG';   Text = 'DO NOT UNPLUG';  Bg = '#00000000'; Fg = '#FFCB6B'; Name = 'Do not unplug';  Meaning = 'A game is running or saves are being copied. The words after it say which.' }
+)
+function Get-Badge([string]$id) { foreach ($d in $script:BadgeDefs) { if ($d.Id -eq $id) { return $d } }; throw "unknown badge '$id'" }
+# the corner badge XAML: the tile template and the KEY screen both use this, so they look identical
+$script:BadgeSlots = [ordered]@{
+    warn = @{ H = 'Left';  V = 'Top';    Size = 15; Weight = 'Black';  Pill = $false; Text = '{Binding WarnMark}';  Fg = '#FFC24D'; Vis = 'WarnVis';      Tip = 'WarnTip' }
+    fav  = @{ H = 'Right'; V = 'Top';    Size = 14; Weight = 'Normal'; Pill = $false; Text = '{Binding StarText}';  Fg = '#FFD76A'; Vis = 'StarVis';      Tip = 'StarTip' }
+    save = @{ H = 'Left';  V = 'Bottom'; Size = 12; Weight = 'Bold';   Pill = $false; Text = '{Binding SaveBadge}'; Fg = '#9FD6FF'; Vis = 'SaveBadgeVis'; Tip = 'SaveTip' }
+    art  = @{ H = 'Right'; V = 'Bottom'; Size = 11; Weight = 'Bold';   Pill = $true;  Text = '{Binding ArtMark}';   Fg = '#FFD27A'; Vis = 'ArtVis';       Tip = 'ArtTip' }
+}
+function Get-BadgeXaml([string]$slot, [string]$text, [string]$extra) {
+    $s = $script:BadgeSlots[$slot]
+    $shape = $(if ($s.Pill) { 'Padding="8,2"' } else { 'Width="22" Height="22"' })
+    $mid = $(if ($s.Pill) { '' } else { ' HorizontalAlignment="Center" VerticalAlignment="Center"' })
+    return "<Border Background=`"#C0000000`" CornerRadius=`"11`" $shape HorizontalAlignment=`"$($s.H)`" VerticalAlignment=`"$($s.V)`" Margin=`"8`" $extra><TextBlock Text=`"$text`" FontSize=`"$($s.Size)`" FontWeight=`"$($s.Weight)`" Foreground=`"$($s.Fg)`"$mid/></Border>"
+}
+function Get-TileBadgeXaml { return (@($script:BadgeSlots.Keys | ForEach-Object { $s = $script:BadgeSlots[$_]; Get-BadgeXaml $_ $s.Text "Visibility=`"{Binding $($s.Vis)}`" ToolTip=`"{Binding $($s.Tip)}`"" }) -join "`n") }
+function Get-BadgeTip([string]$id) { $d = Get-Badge $id; return "$($d.Name): $(($d.Meaning) -replace '\(A\)', "($(Glyph 'A'))")" }
+
 function Get-SaveChip([string]$label) {
-    $r = [pscustomobject]@{ Kind = 'detect'; Text = 'AUTO-DETECT ON PLAY'; Bg = '#14444A'; Fg = '#8EEAF2'; Desc = "Press A to launch: the hub finds this game's saves and settings and sets them up once." }
-    if ($label -match 'inside game folder') {
-        $r.Kind = 'ingame'; $r.Text = 'SAVES IN GAME FOLDER'; $r.Bg = '#12432C'; $r.Fg = '#8DEFB3'; $r.Desc = 'Saves already live inside the game folder on the SSD, so they travel with the game.'
-    } elseif ($label -match 'not managed') {
-        $r.Kind = 'none'; $r.Text = 'NOT MANAGED'; $r.Bg = '#38405A'; $r.Fg = '#D0D8EA'; $r.Desc = 'No save redirection for this game. Its portable folder is not touched. Use SAVE SETUP when you are ready.'
-    } elseif ($label -match 'detected on first PLAY') {
-        # defaults above
-    } else {
+    $kind = 'detect'; $id = 'save-detect'
+    if ($label -match 'inside game folder') { $kind = 'ingame'; $id = 'save-ingame' }
+    elseif ($label -match 'not managed') { $kind = 'none'; $id = 'save-none' }
+    elseif ($label -notmatch 'detected on first PLAY') {
         $hasCopy = ($label -match 'Copy'); $hasJ = ($label -match 'Junction')
-        if ($hasCopy -and $hasJ) { $r.Kind = 'copy'; $r.Text = 'JUNCTION + COPY'; $r.Bg = '#3A2A6B'; $r.Fg = '#D3C4FF'; $r.Desc = 'Some folders are linked to the SSD, others are copied before play and synced back afterwards.' }
-        elseif ($hasCopy) { $r.Kind = 'copy'; $r.Text = 'COPY + SYNC'; $r.Bg = '#3A2A6B'; $r.Fg = '#D3C4FF'; $r.Desc = 'Saves are copied from the SSD before play and synced back when you quit.' }
-        elseif ($hasJ) { $r.Kind = 'junction'; $r.Text = 'JUNCTION'; $r.Bg = '#12406E'; $r.Fg = '#9AD7FF'; $r.Desc = 'Saves and settings are linked straight to the SSD, so every PC sees the same progress.' }
+        if ($hasCopy -and $hasJ) { $kind = 'copy'; $id = 'save-mixed' }
+        elseif ($hasCopy) { $kind = 'copy'; $id = 'save-copy' }
+        elseif ($hasJ) { $kind = 'junction'; $id = 'save-junction' }
+    }
+    $d = Get-Badge $id
+    $r = [pscustomobject]@{ Kind = $kind; Id = $id; Text = $d.Text; Bg = $d.Bg; Fg = $d.Fg; Desc = $d.Meaning }
+    if ($kind -in 'junction', 'copy') {
         if ($label -match '\((\d+) folders\)') { $r.Text += "  x$($Matches[1])" }
-        if ($label -match 'confirm on first PLAY') { $r.Kind = 'confirm'; $r.Text += '  -  CONFIRM ON PLAY'; $r.Bg = '#5A430F'; $r.Fg = '#FFD27A'; $r.Desc = 'Launch once (A) to confirm where this game keeps its saves on this PC.' }
+        if ($label -match 'confirm on first PLAY') { $c = Get-Badge 'save-confirm'; $r.Kind = 'confirm'; $r.Text += "  -  $($c.Text)"; $r.Bg = $c.Bg; $r.Fg = $c.Fg; $r.Desc = $c.Meaning }
     }
     return $r
 }
 function Get-ModeChip([string]$mode) {
-    $r = [pscustomobject]@{ Text = $mode.ToUpper(); Bg = '#1E2A45'; Fg = '#C3D1EA' }
-    if ($mode -match 'Needs setup|launch options|No EXE') { $r.Bg = '#5A430F'; $r.Fg = '#FFD27A' }
-    return $r
+    $d = $script:BadgeDefs | Where-Object { $_.Where -eq 'mode' -and $mode -match $_.Match } | Select-Object -First 1
+    if (-not $d) { return [pscustomobject]@{ Id = $null; Text = $mode.ToUpper(); Bg = '#1E2A45'; Fg = '#C3D1EA' } }
+    return [pscustomobject]@{ Id = $d.Id; Text = $mode.ToUpper(); Bg = $d.Bg; Fg = $d.Fg }
 }
-
 function Test-ExeCandidate([string]$full) {
     $skip = '(?i)(unins|uninstall|setup|install|redist|crash|report|vc_redist|dxsetup|eossdk|benchmark|dedicatedserver|server|launcherpatch)'
     return ([IO.Path]::GetFileName($full) -notmatch $skip -and $full -notmatch '(?i)\\(redist|redistributables|_commonredist|support|directx|vcredist)\\')
@@ -2053,21 +2105,21 @@ function New-GameItem([string]$name, [string]$folder, $exe, [string]$status, $ca
     $arttext = $(if ($cover) { '' } else { Get-ArtStatusText $ast })
     $h = 0; foreach ($ch in $name.ToCharArray()) { $h = ($h * 31 + [int]$ch) % 100003 }
     $warn = $false; $warnTip = ''
-    if ($mc.Text -match '^(?i)(Needs setup|No EXE found)') { $warn = $true; $warnTip = "$($mc.Text): press Y for the options panel and choose the game's EXE." }
-    elseif ($mc.Text -match '(?i)CHOOSE EXE') { $warn = $true; $warnTip = "$($mc.Text): several programs were found. Press Y > CHOOSE EXE." }
-    elseif ($sc.Text -match '(?i)CONFIRM') { $warn = $true; $warnTip = 'Confirm on play: launch once (A) and confirm where this game keeps its saves.' }
-    $sbadge = ''; $u = ([string]$sc.Text).ToUpper()
-    if ($u -match 'JUNCTION') { $sbadge = 'J' } elseif ($u -match 'COPY') { $sbadge = 'C' } elseif ($u -match 'GAME FOLDER') { $sbadge = 'G' }
+    if ($mc.Id -in 'needssetup', 'noexe', 'chooseexe') { $warn = $true; $warnTip = Get-BadgeTip $mc.Id }
+    elseif ($sc.Text -match '(?i)CONFIRM') { $warn = $true; $warnTip = Get-BadgeTip 'save-confirm' }
+    $sid = ''; $u = ([string]$sc.Text).ToUpper()
+    if ($u -match 'JUNCTION') { $sid = 'junction' } elseif ($u -match 'COPY') { $sid = 'copy' } elseif ($u -match 'GAME FOLDER') { $sid = 'ingame' }
+    $sbadge = $(if ($sid) { (Get-Badge $sid).Symbol } else { '' })
     return [pscustomobject]@{ Name = $name; Folder = $folder; Exe = $exe; Status = $status; Candidates = $cands
         ModeText = $mc.Text; ModeBg = $mc.Bg; ModeFg = $mc.Fg
         SaveText = $sc.Text; SaveBg = $sc.Bg; SaveFg = $sc.Fg; SaveDesc = $sc.Desc
         Fav = $fav; Hidden = $hid; PlaySeconds = $ps; LastPlayedUtc = $lp; Cover = $cover
         LastPlayedText = $(if ($lp) { $lp.ToLocalTime().ToString('yyyy-MM-dd HH:mm') } else { '' })
-        StarVis = $(if ($fav) { 'Visible' } else { 'Collapsed' }); StarText = $(if ($fav) { [string][char]0x2605 } else { '' }); HiddenText = $(if ($hid) { 'HIDDEN' } else { '' })
+        StarVis = $(if ($fav) { 'Visible' } else { 'Collapsed' }); StarText = $(if ($fav) { (Get-Badge 'fav').Symbol } else { '' }); StarTip = (Get-BadgeTip 'fav'); WarnMark = (Get-Badge 'warn').Symbol; ArtMark = (Get-Badge 'art').Symbol; ArtTip = $(if ($arttext) { "$arttext. " + (Get-BadgeTip 'art') } else { '' }); HiddenText = $(if ($hid) { 'HIDDEN' } else { '' })
         Initial = (Get-Initial $name); PhBg = (Get-PlaceholderColor $h)
-        HasArt = $(if ($cover -or $iart) { 'Visible' } else { 'Collapsed' }); NoArt = $(if ($cover -or $iart) { 'Collapsed' } else { 'Visible' }); TileOpacity = $(if ($hid) { 0.5 } else { 1.0 })
+        HasArt = $(if ($cover -or $iart) { 'Visible' } else { 'Collapsed' }); NoArt = $(if ($cover -or $iart) { 'Collapsed' } else { 'Visible' }); TileOpacity = $(if ($hid) { (Get-Badge 'hidden').Dim } else { 1.0 })
         WarnVis = $(if ($warn) { 'Visible' } else { 'Collapsed' }); WarnTip = $warnTip
-        SaveBadge = $sbadge; SaveBadgeVis = $(if ($sbadge) { 'Visible' } else { 'Collapsed' }); SaveTip = ('Save method: ' + $sc.Text + $(if ($sc.Desc) { ' - ' + $sc.Desc } else { '' }))
+        SaveBadge = $sbadge; SaveBadgeVis = $(if ($sbadge) { 'Visible' } else { 'Collapsed' }); SaveTip = $(if ($sid) { (Get-BadgeTip $sid) + "  [$($sc.Text)]" } else { '' })
         HeroPath = $hero; LogoPath = $logo; IconArt = $iart; ArtText = $arttext; ArtVis = $(if ($arttext) { 'Visible' } else { 'Collapsed' }); TileW = $td.W; ArtH = $td.ArtH
         IconSrc = $null; IsHeader = $false; Section = 'All' }
 }
@@ -2440,6 +2492,13 @@ function Update-Details {
     $script:BarChipMode.Text = $g.ModeText; $script:BarChipMode.Foreground = $bc.ConvertFromString($g.ModeFg); $script:BarChipModeBorder.Background = $bc.ConvertFromString($g.ModeBg)
     $script:BarChipSave.Text = $g.SaveText; $script:BarChipSave.Foreground = $bc.ConvertFromString($g.SaveFg); $script:BarChipSaveBorder.Background = $bc.ConvertFromString($g.SaveBg)
     Ensure-TileVisible $g
+    try {
+        $md = $script:BadgeDefs | Where-Object { $_.Where -eq 'mode' -and $g.ModeText -match $_.Match } | Select-Object -First 1
+        $script:BarChipModeBorder.ToolTip = $(if ($md) { Get-BadgeTip $md.Id } else { $null })
+        $script:BarChipSaveBorder.ToolTip = $g.SaveDesc
+        $ad = $script:BadgeDefs | Where-Object { $_.Where -eq 'art' -and $_.Text -eq $g.ArtText } | Select-Object -First 1
+        $script:BarChipArtBorder.ToolTip = $(if ($ad) { Get-BadgeTip $ad.Id } else { $null })
+    } catch {}
     $pl = $(if ($g.LastPlayedUtc) { "Last played  $($g.LastPlayedText)" } else { 'Not played from the hub yet' })
     if ($g.PlaySeconds -gt 0) { $pl += "      Play time  $(Format-PlayTime $g.PlaySeconds)" }
     $script:BarLast.Text = $pl
@@ -3046,6 +3105,7 @@ function Update-SafeText {
     $st = Get-SafeState
     if ($script:SafeText.Text -ne $st.Text) {
         $script:SafeText.Text = $st.Text
+        $script:SafeText.ToolTip = Get-BadgeTip $(if ($st.Safe) { 'safe' } else { 'busy' })
         $script:SafeText.Foreground = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($st.Color)
     }
 }
@@ -3554,13 +3614,80 @@ function Show-ControllerTest {
     $t.Start()
     try { [void](Show-PadModal $c) } finally { $t.Stop() }
 }
+# ---- KEY: every badge and indicator, drawn from $script:BadgeDefs. Up / Down scroll, LB / RB page, A / B close.
+function Dlg-KeyEvent($ctx, [string]$ev) {
+    $sv = $ctx.DMsgScroll
+    switch ($ev) {
+        'Up'   { $sv.ScrollToVerticalOffset([Math]::Max(0.0, $sv.VerticalOffset - 90)) }
+        'Down' { $sv.ScrollToVerticalOffset($sv.VerticalOffset + 90) }
+        'LB'   { $sv.ScrollToVerticalOffset([Math]::Max(0.0, $sv.VerticalOffset - $sv.ViewportHeight * 0.9)) }
+        'RB'   { $sv.ScrollToVerticalOffset($sv.VerticalOffset + $sv.ViewportHeight * 0.9) }
+        'A'    { Dlg-Close $ctx $null }
+        'B'    { Dlg-Close $ctx $null }
+    }
+}
+function New-KeyXaml([string]$xaml) { return [Windows.Markup.XamlReader]::Parse("<Grid xmlns=`"http://schemas.microsoft.com/winfx/2006/xaml/presentation`">$xaml</Grid>") }
+function New-KeyText([string]$text, [int]$size, [string]$colour, [string]$weight = 'Normal') {
+    $tb = New-Object System.Windows.Controls.TextBlock
+    $tb.Text = $text; $tb.FontSize = $size; $tb.FontWeight = $weight; $tb.TextWrapping = 'Wrap'; $tb.Foreground = (New-Object System.Windows.Media.BrushConverter).ConvertFromString($colour)
+    return $tb
+}
+function Add-KeyRow($panel, [string]$id, $sample, [string]$name, [string]$meaning) {
+    $row = New-Object System.Windows.Controls.DockPanel; $row.Margin = '0,5,14,5'; $row.Tag = $id
+    $box = New-Object System.Windows.Controls.Border; $box.Width = 340; [System.Windows.Controls.DockPanel]::SetDock($box, 'Left')
+    $sample.HorizontalAlignment = 'Left'; $sample.VerticalAlignment = 'Center'; $box.Child = $sample
+    $words = New-Object System.Windows.Controls.StackPanel; $words.VerticalAlignment = 'Center'
+    [void]$words.Children.Add((New-KeyText $name 20 '#FFFFFF' 'Bold')); [void]$words.Children.Add((New-KeyText $meaning 18 '#DCE6F7'))
+    [void]$row.Children.Add($box); [void]$row.Children.Add($words); [void]$panel.Children.Add($row)
+}
+function New-KeyPanel {
+    $panel = New-Object System.Windows.Controls.StackPanel
+    $groups = [ordered]@{ tile = 'BADGES ON THE TILES'; outline = 'TILE OUTLINES'; mode = 'DETAILS BAR: THE GAME'; save = 'DETAILS BAR: ITS SAVES'; art = 'DETAILS BAR: ARTWORK'; footer = 'BOTTOM RIGHT' }
+    foreach ($w in $groups.Keys) {
+        $h = New-KeyText $groups[$w] 18 '#8FD0FF' 'Bold'; $h.Margin = '0,16,0,6'; [void]$panel.Children.Add($h)
+        foreach ($d in @($script:BadgeDefs | Where-Object { $_.Where -eq $w })) {
+            if ($w -eq 'tile') {
+                $s = $script:BadgeSlots[$d.Slot]
+                # a small tile swatch with the badge in its real corner
+                $sample = New-KeyXaml "<Border Width=`"96`" Height=`"64`" CornerRadius=`"10`" Background=`"#35607A`">$(Get-BadgeXaml $d.Slot $d.Symbol '')</Border>"
+                $where = "$($s.V.ToLower())-$($s.H.ToLower()) corner"
+                Add-KeyRow $panel $d.Id $sample "$($d.Name)   ($where)" ($d.Meaning -replace '\(A\)', "($(Glyph 'A'))")
+                continue
+            }
+            if ($w -eq 'outline') { $sample = New-KeyXaml "<Border Width=`"96`" Height=`"64`" CornerRadius=`"10`" Background=`"#35607A`" Opacity=`"$($d.Dim.ToString([Globalization.CultureInfo]::InvariantCulture))`" BorderBrush=`"$($d.Color)`" BorderThickness=`"$($d.Thick)`"/>" }
+            else {
+                $sample = New-KeyXaml "<Border Background=`"$($d.Bg)`" CornerRadius=`"12`" Padding=`"14,4`"><TextBlock FontSize=`"16`" FontWeight=`"Bold`" Foreground=`"$($d.Fg)`"/></Border>"
+                $sample.Children[0].Child.Text = $d.Text
+            }
+            Add-KeyRow $panel $d.Id $sample $d.Name ($d.Meaning -replace '\(A\)', "($(Glyph 'A'))")
+        }
+    }
+    $h = New-KeyText 'CONTROLS   (controller  /  keyboard;  every header chip can also be clicked)' 18 '#8FD0FF' 'Bold'; $h.Margin = '0,16,0,6'; [void]$panel.Children.Add($h)
+    $rows = @(@{ Id = 'Move'; Pad = 'D-PAD / STICK'; Key = 'Arrows'; Text = 'MOVE'; Tip = 'Move between games' }) + $script:HintDefs
+    foreach ($d in $rows) {
+        $label = $(if ($d.Id -eq 'Key') { "MENU > KEY  /  $($d.Key)" } else { "$(Expand-Glyphs $d.Pad)  /  $($d.Key)" })
+        Add-KeyRow $panel "button-$($d.Id)" (New-KeyText $label 18 '#FFFFFF' 'Bold') $d.Text $d.Tip
+    }
+    return $panel
+}
+function Show-KeyScreen {
+    $c = New-DlgCtx 'Key' '#7AD0FF' 'D-PAD / STICK  SCROLL      {LB} / {RB}  PAGE      {B}  CLOSE'
+    $c.DMsgScroll.Content = (New-KeyPanel)
+    $c.DMsgScroll.VerticalScrollBarVisibility = 'Auto'
+    $wa = [System.Windows.SystemParameters]::WorkArea
+    $c.DMsgScroll.MaxHeight = [Math]::Max(300.0, $wa.Height * 0.95 / (Get-UiScale $wa.Width $wa.Height) - 230)
+    $c.FullSize = $false
+    $c.OnEvent = ${function:Dlg-KeyEvent}
+    [void](Show-PadModal $c)
+}
+
 function Show-MoreMenu {
     $g = $script:GameList.SelectedItem; $has = ($g -and -not $g.IsHeader)
     $favT = $(if ($has -and $g.Fav) { 'REMOVE FROM FAVOURITES' } else { 'ADD TO FAVOURITES' })
     $hidT = $(if ($has -and $g.Hidden) { 'UNHIDE THIS GAME' } else { 'HIDE THIS GAME' })
     $rows = @('SESSION HISTORY', 'CLEAN OLD BACKUPS', 'SETTINGS (sounds, button names, backup rules, SteamGridDB)', 'CONTROLLER TEST', $favT, $hidT,
               $(if ($script:ShowHidden) { 'HIDE THE HIDDEN GAMES AGAIN' } else { 'SHOW HIDDEN GAMES' }),
-              "SORT: NEXT MODE   ($(Glyph 'X'))", "SEARCH   ($(Glyph 'Back'))", 'COVER ART: CHOOSE A PICTURE', 'COVER ART: REMOVE', "PER-PC SETTINGS FOR THIS GAME", 'EXIT THE HUB', 'REFRESH THE LIBRARY', 'FETCH MISSING ART FOR ALL GAMES')
+              "SORT: NEXT MODE   ($(Glyph 'X'))", "SEARCH   ($(Glyph 'Back'))", 'COVER ART: CHOOSE A PICTURE', 'COVER ART: REMOVE', "PER-PC SETTINGS FOR THIS GAME", 'EXIT THE HUB', 'REFRESH THE LIBRARY', 'FETCH MISSING ART FOR ALL GAMES', 'KEY  (what the badges and buttons mean)')
     $i = Show-PadMenu 'Menu' "$(if ($has) { $g.Name } else { '' })" $rows '#7AD0FF' 0 'D-PAD / STICK  MOVE      {A}  CHOOSE      {B}  CLOSE THE MENU'
     switch ($i) {
         0 { Show-History }
@@ -3578,6 +3705,7 @@ function Show-MoreMenu {
         12 { Exit-Hub }
         13 { if (-not $script:Busy) { try { $script:ExeCache.Clear() } catch {}; Refresh-Library; Set-Footer 'Library refreshed.' } }
         14 { Art-StartBatch }
+        15 { Show-KeyScreen }
     }
 }
 
@@ -3593,7 +3721,8 @@ $script:HintDefs = @(
     @{ Id = 'Sort';    Pad = '{X}';           Key = 'S';     Text = 'SORT';    Tip = 'Next sort mode  (S or F3)' },
     @{ Id = 'Letter';  Pad = '{LT} / {RT}';   Key = 'L';     Text = 'LETTER';  Tip = 'Next letter group  (L or Page Down; Page Up goes back)' },
     @{ Id = 'Search';  Pad = '{Back}';        Key = 'F';     Text = 'SEARCH';  Tip = 'Search the games  (F or Ctrl+F)' },
-    @{ Id = 'More';    Pad = '{Start}';       Key = 'M';     Text = 'MORE';    Tip = 'Open the menu  (M or F4)' })
+    @{ Id = 'More';    Pad = '{Start}';       Key = 'M';     Text = 'MORE';    Tip = 'Open the menu  (M or F4)' },
+    @{ Id = 'Key';     Pad = '?';             Key = 'F1';    Text = 'KEY';     Tip = 'What every badge and button means  (F1)' })
 function Get-HintEvent([string]$id) {
     switch ($id) {
         'Launch' { 'A' } 'Options' { 'Y' } 'Back' { 'B' } 'Sort' { 'X' } 'Letter' { 'RT' } 'Search' { 'Back' } 'More' { 'Start' }
@@ -3601,7 +3730,7 @@ function Get-HintEvent([string]$id) {
     }
 }
 function Test-HintEnabled([string]$id) {
-    if ($id -eq 'Tabs' -or $id -eq 'More') { return $true }
+    if ($id -in 'Tabs', 'More', 'Key') { return $true }
     if ($script:MainTabs.SelectedIndex -ne 0) { return $false }     # the controller buttons do nothing on CONSOLE either
     if ($id -eq 'Back') { return [bool]$script:ListFilter }
     if ($id -eq 'Sort' -or $id -eq 'Search') { return $true }
@@ -3614,7 +3743,7 @@ function Update-HintState {
 }
 function Invoke-Hint([string]$id) {
     if ($script:DlgStack.Count -gt 0 -or -not (Test-HintEnabled $id)) { return }
-    try { Handle-MainEvent (Get-HintEvent $id) } catch { Write-Console "ERROR: $($_.Exception.Message)" }
+    try { if ($id -eq 'Key') { Show-KeyScreen } else { Handle-MainEvent (Get-HintEvent $id) } } catch { Write-Console "ERROR: $($_.Exception.Message)" }
     Update-HintState
 }
 function Test-KeyboardHints { return ([string](Get-Setting 'Glyphs' 'Auto') -eq 'Auto' -and (-not $script:PadSummary -or $script:PadSummary -eq '0/0')) }
@@ -3738,7 +3867,7 @@ function Get-TileDims {
     if ($avail -gt 200) { $cols = [Math]::Max(2, [int][Math]::Floor($avail / ($pref + 24))); $w = [Math]::Floor($avail / $cols) - 24 }
     return @{ W = [double]$w; ArtH = [double][Math]::Round($w * $ratio); Portrait = (-not $land) }     # portrait = 2:3, like SteamGridDB 600x900 grids
 }
-function Get-ArtStatusText($status) { switch ([string]$status) { 'nomatch' { return 'ART NOT MATCHED' } 'ambiguous' { return 'ART NOT MATCHED' } 'noart' { return 'NO ART FOUND' } default { return '' } } }
+function Get-ArtStatusText($status) { foreach ($d in $script:BadgeDefs) { if ($d.Where -eq 'art' -and [string]$status -match $d.Match) { return $d.Text } }; return '' }
 
 # ---------------- the key
 function Get-SgdbKeyPath { return (Join-Path $script:HubDir 'steamgriddb.key') }
@@ -4858,19 +4987,8 @@ $xamlText = @'
                     <Border CornerRadius="10" Visibility="{Binding HasArt}">
                       <Border.Background><ImageBrush ImageSource="{Binding IconSrc}" Stretch="UniformToFill" AlignmentY="Center" AlignmentX="Center"/></Border.Background>
                     </Border>
-                    <!-- small corner badges; the details bar and the tooltips carry the words -->
-                    <Border Background="#C0000000" CornerRadius="11" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Visibility="{Binding WarnVis}" ToolTip="{Binding WarnTip}">
-                      <TextBlock Text="!" FontSize="15" FontWeight="Black" Foreground="#FFC24D" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <Border Background="#C0000000" CornerRadius="11" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Visibility="{Binding StarVis}" ToolTip="Favourite">
-                      <TextBlock Text="{Binding StarText}" FontSize="14" Foreground="#FFD76A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <Border Background="#C0000000" CornerRadius="11" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" Visibility="{Binding SaveBadgeVis}" ToolTip="{Binding SaveTip}">
-                      <TextBlock Text="{Binding SaveBadge}" FontSize="12" FontWeight="Bold" Foreground="#9FD6FF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <Border Background="#C0000000" CornerRadius="11" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" Visibility="{Binding ArtVis}" ToolTip="{Binding ArtText}">
-                      <TextBlock Text="ART ?" FontSize="11" FontWeight="Bold" Foreground="#FFD27A"/>
-                    </Border>
+                    <!-- small corner badges, generated from $script:BadgeDefs / BadgeSlots -->
+@@BADGES@@
                   </Grid>
                 </DataTemplate>              </ListBox.ItemTemplate>
             </ListBox>
@@ -4937,7 +5055,7 @@ $xamlText = @'
   </Border>
 </Window>
 '@
-[xml]$xaml = $xamlText.Replace('@@STYLES@@', $script:SharedStylesXaml)
+[xml]$xaml = $xamlText.Replace('@@STYLES@@', $script:SharedStylesXaml).Replace('@@BADGES@@', (Get-TileBadgeXaml))
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
@@ -5027,6 +5145,7 @@ $script:Window.Add_PreviewKeyDown({
         'Apps' { if ($script:MainTabs.SelectedIndex -eq 0) { $e.Handled = $true; Handle-MainEvent 'Y'; return } }
         'F3' { $e.Handled = $true; Handle-MainEvent 'X'; return }
         'F4' { $e.Handled = $true; Handle-MainEvent 'Start'; return }
+        'F1' { $e.Handled = $true; Invoke-Hint 'Key'; return }
         'F' { if ([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control) { $e.Handled = $true; Handle-MainEvent 'Back'; return } }
         'PageUp' { if ($script:MainTabs.SelectedIndex -eq 0 -and $script:FocusArea -eq 'List') { $e.Handled = $true; Handle-MainEvent 'LT'; return } }
         'PageDown' { if ($script:MainTabs.SelectedIndex -eq 0 -and $script:FocusArea -eq 'List') { $e.Handled = $true; Handle-MainEvent 'RT'; return } }

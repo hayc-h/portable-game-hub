@@ -11,8 +11,12 @@ $copy = "$dir\Portable Game Hub.chiptest.ps1"
 Set-Content -LiteralPath "$ssd\Games\Brawlforce\Brawlforce_beta.pgh-test.txt" -Value 'sleep 2500' -Encoding ASCII
 $env:PGH_TEST_PROFILE = "$env:PGH_TEST_ROOT\FakePC2"
 $err = Join-Path $env:TEMP 'pgh_chip_err.txt'; $out = Join-Path $env:TEMP 'pgh_chip_out.txt'
+Remove-Item -LiteralPath "$env:PGH_TEST_ROOT\_out\chip-checks.txt" -ErrorAction SilentlyContinue
 $p = Start-Process powershell.exe -ArgumentList '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$copy`"" -PassThru -WindowStyle Hidden -RedirectStandardError $err -RedirectStandardOutput $out
 if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; 'TIMEOUT - killed the chip-test process' }
 Remove-Item -LiteralPath $copy -ErrorAction SilentlyContinue
 Get-Content "$env:PGH_TEST_ROOT\_out\chip-checks.txt" | Where-Object { $_ }
 '--- stderr:'; if (Test-Path $err) { Get-Content $err | Select-Object -First 10 }
+$res = @(Get-Content "$env:PGH_TEST_ROOT\_out\chip-checks.txt" -ErrorAction SilentlyContinue)
+if (-not ($res -match 'CHIP RESULT: \d+ passed, 0 failed')) { 'TEST FAILED'; exit 1 }
+exit 0

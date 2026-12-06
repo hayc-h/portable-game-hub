@@ -23,7 +23,7 @@ powershell -ExecutionPolicy Bypass -File Setup-TestSSD.ps1
 powershell -ExecutionPolicy Bypass -STA -File Test-Release.ps1
 ```
 
-Suites: `Test-Release`, `Test-Pad`, `Test-Nav`, `Test-Window`, `Test-PadSim`, `Test-NoProfile`, `Test-Scale`, `Test-Sgdb`, `Test-Art`, `Test-Tiles13`.
+Suites: `Test-Release`, `Test-Pad`, `Test-Nav`, `Test-Window`, `Test-PadSim`, `Test-NoProfile`, `Test-Scale`, `Test-Sgdb`, `Test-Art`, `Test-Tiles13`, `Test-Chips`, `Test-Key`. Add any new badge to `$script:BadgeDefs`; `Test-Key` checks for this.
 
 Some open real windows. `Test-Window` moves the mouse, so leave the PC alone while it runs. Run suites one at a time; they are timing-sensitive.
 
