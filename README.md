@@ -1,5 +1,7 @@
 # Portable Game Hub
 
+MADE WITH AI!
+
 A controller-friendly game launcher for Windows that lives on an external drive and takes your save files with you from PC to PC.
 
 > **Back up your saves before you use this.** The hub moves, copies and links save folders. It is designed to be careful, but it is a hobby project with no warranty, and most of its testing used dummy games. Keep your own separate copy of any save you care about.
@@ -108,18 +110,6 @@ In the folder picker: **A** opens or selects, **B** goes up one level, **LB / RB
 - Games that store saves in the registry or only in a cloud service are not handled.
 - Launchers that start another program and exit are followed on a best-effort basis. An elevated game started from a non-elevated hub is watched by program name only.
 - Do not unplug the drive unless the footer says **SAFE TO UNPLUG**.
-
-## What was and was not tested
-
-**Tested**, with automated suites on dummy games, fake PC profiles and a local mock of the SteamGridDB API: junction and copy-sync flows, conflicts, backups and restore, detection, dialogs, simulated controller input, keyboard and mouse on the real window, and layout at several window sizes. See [TEST_REPORT.md](TEST_REPORT.md).
-
-**Not tested by these suites:**
-
-- Real games reading the redirected folders
-- Physical controllers (XInput or DirectInput button numbers)
-- The real SteamGridDB API
-- A physical external drive, drive-letter changes on real hardware, or unplugging mid-copy
-- A true 4K screen or Windows scaling other than 100%
 
 ## Development
 
