@@ -2,6 +2,8 @@
 
 MADE WITH AI!
 
+Version 1.0.0
+
 A controller-friendly game launcher for Windows that lives on an external drive and takes your save files with you from PC to PC.
 
 > **Back up your saves before you use this.** The hub moves, copies and links save folders. It is designed to be careful, but it is a hobby project with no warranty, and most of its testing used dummy games. Keep your own separate copy of any save you care about.
@@ -56,7 +58,7 @@ The CONSOLE tab shows every step.
 
 Requirements: Windows 10 or 11 with Windows PowerShell 5.1. The drive must be one thing Windows can write to; junctions are created on the PC's own disk, so that disk must be NTFS. No administrator rights are needed.
 
-1. Download `Portable-Game-Hub-v1.3.zip` from the Releases page.
+1. Download `Portable-Game-Hub-v1.0.0.zip` from the Releases page.
 2. Extract it into `X:\Portable System\` (your drive letter).
 3. Put each game in its own folder under `X:\Games\`.
 4. Start `Portable Game Hub.exe` or `Start Portable Game Hub.vbs`.
@@ -110,7 +112,9 @@ Every badge, chip and button is explained in the app: **KEY** in the header, **F
 - **CLEAN BACKUPS** is the only feature that deletes backup folders, and only after you confirm. It keeps the newest 10 per game and nothing younger than 14 days by default.
 - The config is written through a temporary file and keeps a `.bak`.
 
-## Limitations
+## Testing and limitations
+
+Tested with automated suites on dummy data and simulated PCs (see [TEST_REPORT.md](TEST_REPORT.md)). Not every real game or controller has been tried, and neither has the real SteamGridDB API or a physical external drive. **Back up your saves first.**
 
 - Windows only.
 - Detection is a heuristic. Check what it proposes.

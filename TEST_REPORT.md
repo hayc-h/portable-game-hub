@@ -1,4 +1,4 @@
-# Test report - Portable Game Hub v1.3 (public build)
+# Test report - Portable Game Hub v1.0.0
 
 All tests ran on dummy data (a fake drive and two fake PC profiles) with `PGH_TEST_PROFILE`. The SteamGridDB tests talk only to a
 local mock server (`tests\Mock-Sgdb.ps1`, 127.0.0.1:8765). Run on Windows 11 on a single PC.
@@ -20,13 +20,13 @@ local mock server (`tests\Mock-Sgdb.ps1`, 127.0.0.1:8765). Run on Windows 11 on 
 
 Test-Pad and Test-Window are timing-sensitive: run them alone.
 
-## Added after v1.3
+## Header chips and Key screen
 | Suite | Result |
 |---|---|
 | Test-Chips (header chips and shortcuts) | 44 passed |
 | Test-Key (badge list completeness, KEY screen) | 20 passed |
 
-The other suites above were re-run after these changes with the same results.
+The other suites above were re-run after these were added with the same results.
 
 ## Not covered
 - The real SteamGridDB API. The mock follows the v2 behaviour as understood when it was written; parameter and field names,

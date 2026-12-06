@@ -1,4 +1,4 @@
-﻿# Portable System - Release 1.3 (Windows PowerShell 5.1)  [Release 1.2 SteamGridDB artwork + Steam-library style cover grid: 2:3 art-only tiles, corner badges, animated selection]
+﻿# Portable Game Hub 1.0.0 (Windows PowerShell 5.1)
 # Keep this file in the SSD's "Portable System" folder and start it with "Start Portable Game Hub.vbs".
 # Universal Portable Save Manager: no per-game BAT/PS1 launchers are needed.
 # Configuration: PortableGameHub.json (same folder). PortableSaves.json from Update 3 is only READ (once, to migrate).
@@ -138,7 +138,7 @@ function Set-Footer([string]$t) { if ($script:FooterText) { $script:FooterText.T
 # Events produced for the UI: Up Down Left Right A B LB RB.
 # XInput:  D-pad Up 0x0001, Down 0x0002, Left 0x0004, Right 0x0008, LB 0x0100, RB 0x0200, A 0x1000, B 0x2000; left stick beyond +-18000.
 # WinMM (DirectInput pads, e.g. PlayStation without an XInput wrapper): POV hat, buttons 1/2 = A (Square/Cross), 3 = B (Circle), 5/6 = LB/RB.
-# Release 1.0 adds X 0x4000, Y 0x8000, Start 0x0010, Back 0x0020 and the triggers (>100 of 255). WinMM: Triangle = Y, L2/R2 = LT/RT, Share = Back, Options = Start.
+# Also mapped: X 0x4000, Y 0x8000, Start 0x0010, Back 0x0020 and the triggers (>100 of 255). WinMM: Triangle = Y, L2/R2 = LT/RT, Share = Back, Options = Start.
 $script:PadKeys = @('A', 'B', 'LB', 'RB', 'X', 'Y', 'Start', 'Back', 'LT', 'RT')
 function New-PadState { return @{ Up = $false; Down = $false; Left = $false; Right = $false; A = $false; B = $false; LB = $false; RB = $false; X = $false; Y = $false; Start = $false; Back = $false; LT = $false; RT = $false } }
 function Convert-XInputState([int]$buttons, [int]$lx, [int]$ly, [int]$lt = 0, [int]$rt = 0) {
@@ -5083,7 +5083,7 @@ $script:GameList.Add_PreviewMouseRightButtonDown({
 })
 $script:ClearConsoleButton.Add_Click({ $script:ConsoleOutput.Document.Blocks.Clear(); Write-Console "Console cleared." })
 
-Write-Console "Portable System Release 1.3 started."
+Write-Console "Portable Game Hub 1.0.0 started."
 Write-Console "SSD root: $($script:SsdRoot)"
 if ($script:TestProfile) { Write-Console "TEST MODE: Windows save locations are mapped under $($script:TestProfile) (PGH_TEST_PROFILE is set)." }
 foreach ($n in $script:Notes) { Write-SM $n }

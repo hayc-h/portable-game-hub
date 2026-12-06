@@ -1,6 +1,6 @@
 # Compiles the launcher with the C# compiler that ships with Windows. -Package also builds the release zip in dist\.
 #   powershell -ExecutionPolicy Bypass -File build.ps1 [-Package]
-param([switch]$Package, [string]$Version = '1.3')
+param([switch]$Package, [string]$Version = '1.0.0')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $dist = Join-Path $root 'dist'
