@@ -372,7 +372,8 @@ $script:DlgSkeleton = @'
   <Border Name="DFrame" BorderBrush="#7AD0FF" BorderThickness="4" Background="#0E1526">
     <Grid Margin="44,34,44,28">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock Name="DTitle" Grid.Row="0" FontSize="36" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap"/>
+      <TextBlock Name="DTitle" Grid.Row="0" FontSize="36" FontWeight="Bold" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,150,0"/>
+      <Button Name="DBack" Grid.Row="0" Content="BACK" ToolTip="Back / close this panel  (Esc)" Focusable="False" FontSize="16" Padding="18,6" HorizontalAlignment="Right" VerticalAlignment="Top"/>
       <ScrollViewer Name="DMsgScroll" Grid.Row="1" VerticalScrollBarVisibility="Hidden" Margin="0,14,0,10" MaxHeight="400">
         <TextBlock Name="DMsg" FontSize="24" Foreground="#DCE6F7" TextWrapping="Wrap" LineHeight="34"/>
       </ScrollViewer>
@@ -469,6 +470,8 @@ function Show-PadModal($ctx) {
     if ($ctx.FullSize) { $w.Width = [Math]::Max(900, $wa.Width * 0.9); $w.Height = [Math]::Max(600, $wa.Height * 0.9); $w.MaxHeight = $wa.Height }
     $w.Add_PreviewTextInput({ param($s, $e) try { $cx = $s.Tag; if ($cx.OnText) { & $cx.OnText $cx $e.Text; $e.Handled = $true } } catch {} })
     $ctx.Tracker = New-PadTracker
+    $back = $w.FindName('DBack')
+    if ($back) { $back.Add_Click({ param($s, $e) try { $cx = [System.Windows.Window]::GetWindow($s).Tag; if ($cx.OnEvent) { Play-Ui (Sound-For 'B'); & $cx.OnEvent $cx 'B' } } catch { Write-Console "Dialog error: $($_.Exception.Message)" } }) }
     $w.Add_PreviewKeyDown({ param($s, $e) try { Dlg-Key $s $e } catch { Write-Console "Dialog error: $($_.Exception.Message)" } })
     $w.Add_Loaded({ param($s, $e) try { Dlg-SetFocus $s.Tag $s.Tag.Index; [void]$s.Activate(); if ($s.Tag.DMsgScroll.ScrollableHeight -gt 0) { $s.Tag.DHint.Text = "UP / DOWN scrolls the text.   " + $s.Tag.DHint.Text } } catch {} })
     $t = New-Object Windows.Threading.DispatcherTimer
@@ -2135,6 +2138,7 @@ function Update-ListLabel {
     if ($script:ListFilter) { $t += "   -   FILTER: '$($script:ListFilter)'  ($(@($script:DispReal).Count))" }
     if ($script:ShowHidden) { $t += '   -   SHOWING HIDDEN' }
     $script:ListLabel.Text = $t
+    Update-HintState
 }
 function Rebuild-GameList([string]$keepName) {
     if (-not $script:GameList) { return }
@@ -3577,24 +3581,102 @@ function Show-MoreMenu {
     }
 }
 
-# header button hints follow the controller that is connected (Xbox or PlayStation names)
+# header button hints are clickable chips. Each one sends the SAME event as the matching controller button to Handle-MainEvent.
+# They show controller names (Xbox / PlayStation), or the keyboard key while no controller is detected and button names are on Auto.
 $script:HintKindShown = $null
+$script:HintChips = [ordered]@{}
+$script:HintDefs = @(
+    @{ Id = 'Launch';  Pad = '{A}';           Key = 'Enter'; Text = 'LAUNCH';  Tip = 'Launch the selected game  (Enter)' },
+    @{ Id = 'Options'; Pad = '{Y}';           Key = 'O';     Text = 'OPTIONS'; Tip = 'Options for the selected game  (O or Space)' },
+    @{ Id = 'Back';    Pad = '{B}';           Key = 'Esc';   Text = 'BACK';    Tip = 'Back: clear the search  (Esc)' },
+    @{ Id = 'Tabs';    Pad = '{LB} / {RB}';   Key = 'T';     Text = 'TABS';    Tip = 'Switch HOME / CONSOLE  (T or Ctrl+Tab)' },
+    @{ Id = 'Sort';    Pad = '{X}';           Key = 'S';     Text = 'SORT';    Tip = 'Next sort mode  (S or F3)' },
+    @{ Id = 'Letter';  Pad = '{LT} / {RT}';   Key = 'L';     Text = 'LETTER';  Tip = 'Next letter group  (L or Page Down; Page Up goes back)' },
+    @{ Id = 'Search';  Pad = '{Back}';        Key = 'F';     Text = 'SEARCH';  Tip = 'Search the games  (F or Ctrl+F)' },
+    @{ Id = 'More';    Pad = '{Start}';       Key = 'M';     Text = 'MORE';    Tip = 'Open the menu  (M or F4)' })
+function Get-HintEvent([string]$id) {
+    switch ($id) {
+        'Launch' { 'A' } 'Options' { 'Y' } 'Back' { 'B' } 'Sort' { 'X' } 'Letter' { 'RT' } 'Search' { 'Back' } 'More' { 'Start' }
+        'Tabs' { if ($script:MainTabs.SelectedIndex -eq 0) { 'RB' } else { 'LB' } }
+    }
+}
+function Test-HintEnabled([string]$id) {
+    if ($id -eq 'Tabs' -or $id -eq 'More') { return $true }
+    if ($script:MainTabs.SelectedIndex -ne 0) { return $false }     # the controller buttons do nothing on CONSOLE either
+    if ($id -eq 'Back') { return [bool]$script:ListFilter }
+    if ($id -eq 'Sort' -or $id -eq 'Search') { return $true }
+    $g = $script:GameList.SelectedItem
+    return [bool]($g -and -not $g.IsHeader)
+}
+function Update-HintState {
+    if (-not $script:HintChips -or $script:HintChips.Count -eq 0) { return }
+    foreach ($id in @($script:HintChips.Keys)) { $script:HintChips[$id].IsEnabled = (Test-HintEnabled $id) }
+}
+function Invoke-Hint([string]$id) {
+    if ($script:DlgStack.Count -gt 0 -or -not (Test-HintEnabled $id)) { return }
+    try { Handle-MainEvent (Get-HintEvent $id) } catch { Write-Console "ERROR: $($_.Exception.Message)" }
+    Update-HintState
+}
+function Test-KeyboardHints { return ([string](Get-Setting 'Glyphs' 'Auto') -eq 'Auto' -and (-not $script:PadSummary -or $script:PadSummary -eq '0/0')) }
 function Update-Hints {
     if (-not $script:HintBar) { return }
-    $kind = Get-GlyphKind
-    $script:HintKindShown = $kind
-    $script:HintBar.Children.Clear()
-    $bc = New-Object System.Windows.Media.BrushConverter
-    $defs = @(@('{A}', 'LAUNCH'), @('{Y}', 'OPTIONS'), @('{B}', 'BACK'), @('{LB} / {RB}', 'TABS'), @('{X}', 'SORT'), @('{LT} / {RT}', 'LETTER'), @('{Back}', 'SEARCH'), @('{Start}', 'MORE'))
-    foreach ($d in $defs) {
-        $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'; $sp.Margin = '0,0,20,6'
-        $bd = New-Object System.Windows.Controls.Border; $bd.Background = $bc.ConvertFromString('#1B2A47'); $bd.BorderBrush = $bc.ConvertFromString('#3A4D75'); $bd.BorderThickness = (New-Object System.Windows.Thickness(1))
-        $bd.CornerRadius = (New-Object System.Windows.CornerRadius(10)); $bd.Padding = (New-Object System.Windows.Thickness(12, 4, 12, 4)); $bd.Margin = (New-Object System.Windows.Thickness(0, 0, 8, 0))
-        $k = New-Object System.Windows.Controls.TextBlock; $k.Text = (Expand-Glyphs $d[0]); $k.FontSize = 15; $k.FontWeight = 'Bold'; $k.Foreground = $bc.ConvertFromString('#FFFFFF')
-        $bd.Child = $k
-        $l = New-Object System.Windows.Controls.TextBlock; $l.Text = $d[1]; $l.FontSize = 15; $l.Foreground = $bc.ConvertFromString('#9FB6DA'); $l.VerticalAlignment = 'Center'
-        [void]$sp.Children.Add($bd); [void]$sp.Children.Add($l); [void]$script:HintBar.Children.Add($sp)
+    $script:HintKindShown = Get-GlyphKind
+    if ($script:HintChips.Count -eq 0) {
+        $bc = New-Object System.Windows.Media.BrushConverter
+        foreach ($d in $script:HintDefs) {
+            $btn = New-Object System.Windows.Controls.Button
+            $btn.Style = $script:Window.FindResource('HintChip'); $btn.Tag = $d.Id; $btn.ToolTip = $d.Tip
+            [System.Windows.Controls.ToolTipService]::SetShowOnDisabled($btn, $true)
+            [System.Windows.Automation.AutomationProperties]::SetName($btn, $d.Text)
+            [System.Windows.Automation.AutomationProperties]::SetAutomationId($btn, "Hint$($d.Id)")
+            $sp = New-Object System.Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+            $bd = New-Object System.Windows.Controls.Border; $bd.Background = $bc.ConvertFromString('#1B2A47'); $bd.BorderBrush = $bc.ConvertFromString('#3A4D75'); $bd.BorderThickness = (New-Object System.Windows.Thickness(1))
+            $bd.CornerRadius = (New-Object System.Windows.CornerRadius(10)); $bd.Padding = (New-Object System.Windows.Thickness(12, 4, 12, 4)); $bd.Margin = (New-Object System.Windows.Thickness(0, 0, 8, 0))
+            $k = New-Object System.Windows.Controls.TextBlock; $k.FontSize = 15; $k.FontWeight = 'Bold'; $k.Foreground = $bc.ConvertFromString('#FFFFFF'); $bd.Child = $k
+            $l = New-Object System.Windows.Controls.TextBlock; $l.Text = $d.Text; $l.FontSize = 15; $l.Foreground = $bc.ConvertFromString('#9FB6DA'); $l.VerticalAlignment = 'Center'
+            [void]$sp.Children.Add($bd); [void]$sp.Children.Add($l); $btn.Content = $sp
+            $btn.Add_Click({
+                param($s, $e)
+                # a mouse click hands focus back to the grid; keyboard activation stays on the chip (so a second Enter does not launch a game)
+                if ($script:HintByMouse) { $script:HintByMouse = $false; Set-PadFocus 'List' }
+                $script:HintClicked = [string]$s.Tag
+                [void]$script:Window.Dispatcher.BeginInvoke([Action]{ Invoke-Hint $script:HintClicked })
+            })
+            $btn.Add_PreviewMouseLeftButtonDown({ $script:HintByMouse = $true })
+            $btn.Add_PreviewKeyDown({ $script:HintByMouse = $false })
+            $script:HintChips[$d.Id] = $btn
+            [void]$script:HintBar.Children.Add($btn)
+        }
     }
+    $keys = Test-KeyboardHints
+    foreach ($d in $script:HintDefs) { $script:HintChips[$d.Id].Content.Children[0].Child.Text = $(if ($keys) { $d.Key } else { Expand-Glyphs $d.Pad }) }
+    Update-HintState
+}
+
+# ---- keyboard: Tab moves between the grid and the chips; single letters are shortcuts.
+function Move-HintFocus([int]$dir) {
+    $stops = @($(if ($script:MainTabs.SelectedIndex -eq 0) { $script:GameList } else { $script:ClearConsoleButton }))
+    $stops += @($script:HintChips.Values | Where-Object { $_.IsEnabled })
+    $cur = -1
+    for ($i = 1; $i -lt $stops.Count; $i++) { if ($stops[$i].IsKeyboardFocused) { $cur = $i } }
+    if ($cur -lt 0) { $cur = 0 }
+    $next = $stops[($cur + $dir + $stops.Count) % $stops.Count]
+    [void]$next.Focus()
+}
+# Returns $true when the key was used here. $mods is the modifier state; $onButton is the chip / button that has keyboard focus, if any.
+function Invoke-HintKey([string]$key, [System.Windows.Input.ModifierKeys]$mods, $onButton) {
+    $ctrl = [bool]($mods -band [System.Windows.Input.ModifierKeys]::Control)
+    if ($key -eq 'Tab') {
+        if ($ctrl) { Invoke-Hint 'Tabs'; Set-PadFocus 'List' } else { Move-HintFocus $(if ($mods -band [System.Windows.Input.ModifierKeys]::Shift) { -1 } else { 1 }) }
+        return $true
+    }
+    if ($mods -ne [System.Windows.Input.ModifierKeys]::None) { return $false }     # Shift+letter = type-to-jump, Ctrl / Alt keep their meaning
+    $id = @{ O = 'Options'; T = 'Tabs'; S = 'Sort'; L = 'Letter'; F = 'Search'; M = 'More' }[$key]
+    if (-not $id) { return $false }
+    # in the middle of a type-to-jump word these are ordinary letters
+    if ($script:TypeBuf -and ((Get-Date) - $script:TypeAt).TotalMilliseconds -le 1200) { return $false }
+    Invoke-Hint $id
+    return $true
 }
 $script:PadSummary = $null
 function Get-PadSummary {
@@ -4602,6 +4684,36 @@ $xamlText = @'
 
 @@STYLES@@
 
+    <Style x:Key="HintChip" TargetType="Button">
+      <Setter Property="Margin" Value="0,0,12,4"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Chip" CornerRadius="12" Padding="4,2,6,2" Background="#00000000" BorderBrush="#00000000" BorderThickness="2">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="#22345A"/>
+                <Setter TargetName="Chip" Property="BorderBrush" Value="#5CC4FF"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Chip" Property="BorderBrush" Value="#FFE680"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="#17407A"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Chip" Property="Opacity" Value="0.35"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- ===== tabs: big pill headers, accent underline on the selected one ===== -->
     <Style TargetType="TabItem">
       <Setter Property="Foreground" Value="#8FA5C8"/>
@@ -4842,6 +4954,7 @@ $script:GameList.Add_SelectionChanged({
     if ($sel -and $sel.IsHeader) { Move-ListSelection 1; if ($script:GameList.SelectedItem -and $script:GameList.SelectedItem.IsHeader) { Move-ListSelection -1 }; return }
     Update-Details; Update-ListLabel
 })
+$script:MainTabs.Add_SelectionChanged({ try { Update-HintState } catch {} })
 $script:ScaleHost.Add_SizeChanged({ try { Update-UiScale } catch {} })
 $script:GameList.Add_SizeChanged({ try { Apply-TileSize } catch {} })
 $script:GameList.Add_MouseDoubleClick({ param($s, $e) try { if (Find-ItemUnder $e.OriginalSource) { Start-SelectedGame } } catch { Write-Console "ERROR: $($_.Exception.Message)" } })
@@ -4898,6 +5011,13 @@ $script:Window.Add_PreviewKeyDown({
     param($sender, $e)
     if ($script:DlgStack.Count -gt 0) { return }
     $ev = $null
+    $btn = [System.Windows.Input.Keyboard]::FocusedElement -as [System.Windows.Controls.Button]
+    if ($btn) {
+        $name = $e.Key.ToString()
+        if ($name -eq 'Return' -or $name -eq 'Space') { return }                       # the focused chip / button handles it
+        if ($name -in 'Up', 'Down', 'Left', 'Right', 'Escape') { Set-PadFocus 'List' }  # back to the grid, then behave as always
+    }
+    if (Invoke-HintKey $e.Key.ToString() ([System.Windows.Input.Keyboard]::Modifiers) $btn) { $e.Handled = $true; return }
     switch ($e.Key.ToString()) {
         'Up' { $ev = 'Up' } 'Down' { $ev = 'Down' } 'Left' { $ev = 'Left' } 'Right' { $ev = 'Right' }
         'Return' { $ev = 'A' } 'Escape' { $ev = 'B' }

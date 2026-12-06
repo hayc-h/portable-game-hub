@@ -1,0 +1,18 @@
+﻿. "$PSScriptRoot\_TestEnv.ps1"
+# Runs the REAL hub window (chip-test copy with a driver injected before the window is shown) and clicks every header chip and presses every shortcut.
+$ErrorActionPreference = 'Stop'
+$ssd = "$env:PGH_TEST_ROOT\SSD"; $dir = "$ssd\Portable System"
+$src = [IO.File]::ReadAllText("$dir\Portable Game Hub.ps1")
+$marker = '$null = $script:Window.ShowDialog()'
+if (-not $src.Contains($marker)) { throw 'marker not found' }
+$patched = $src.Replace($marker, ". '$PSScriptRoot\ChipDriver.ps1'`n" + $marker)
+$copy = "$dir\Portable Game Hub.chiptest.ps1"
+[IO.File]::WriteAllText($copy, $patched, (New-Object Text.UTF8Encoding($true)))
+Set-Content -LiteralPath "$ssd\Games\Brawlforce\Brawlforce_beta.pgh-test.txt" -Value 'sleep 2500' -Encoding ASCII
+$env:PGH_TEST_PROFILE = "$env:PGH_TEST_ROOT\FakePC2"
+$err = Join-Path $env:TEMP 'pgh_chip_err.txt'; $out = Join-Path $env:TEMP 'pgh_chip_out.txt'
+$p = Start-Process powershell.exe -ArgumentList '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$copy`"" -PassThru -WindowStyle Hidden -RedirectStandardError $err -RedirectStandardOutput $out
+if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; 'TIMEOUT - killed the chip-test process' }
+Remove-Item -LiteralPath $copy -ErrorAction SilentlyContinue
+Get-Content "$env:PGH_TEST_ROOT\_out\chip-checks.txt" | Where-Object { $_ }
+'--- stderr:'; if (Test-Path $err) { Get-Content $err | Select-Object -First 10 }
