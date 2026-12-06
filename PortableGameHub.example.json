@@ -1,0 +1,37 @@
+{
+  "Version": 2,
+  "MigratedV3": true,
+  "Settings": {},
+  "Games": {
+    "Example Quest": {
+      "Exe": "Games\\Example Quest\\ExampleQuest.exe",
+      "Locations": [
+        {
+          "Kind": "Saves",
+          "Portable": "Game Saves\\Example Quest",
+          "Local": "%APPDATA%\\Example Studio\\Example Quest",
+          "Method": "Junction",
+          "Policy": "Ask",
+          "PerPC": false,
+          "Verified": false,
+          "Source": "manual"
+        }
+      ]
+    },
+    "Sample Racer": {
+      "Exe": "Games\\Sample Racer\\SampleRacer.exe",
+      "Locations": [
+        {
+          "Kind": "Both",
+          "Portable": "Game Saves\\Sample Racer",
+          "Local": "%LOCALAPPDATA%\\Sample Racer\\Saved",
+          "Method": "CopySync",
+          "Policy": "Ask",
+          "PerPC": false,
+          "Verified": false,
+          "Source": "manual"
+        }
+      ]
+    }
+  }
+}

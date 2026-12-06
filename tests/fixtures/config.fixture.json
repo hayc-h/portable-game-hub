@@ -1,0 +1,68 @@
+{
+    "Games":  {
+                  "Outer Zone - Rogue":  "Games\\Outer Zone - Rogue\\OuterZoneApp.exe",
+                  "Harbor City IV":  {
+                                         "Exe":  "Games\\Harbor City IV\\Harbor City IV\\HarborCity\\HarborCity.exe",
+                                         "Locations":  [
+                                                           {
+                                                               "Kind":  "Saves",
+                                                               "Portable":  "Game Saves\\Harbor City",
+                                                               "Local":  "%APPDATA%\\Sample Studio\\Harbor City",
+                                                               "Method":  "Junction",
+                                                               "Policy":  "Ask",
+                                                               "PerPC":  false,
+                                                               "Verified":  false,
+                                                               "Source":  "seed"
+                                                           }
+                                                       ]
+                                     },
+                  "Ember Blade Falls Twice GOTY Edition":  {
+                                                               "Locations":  [
+                                                                                 {
+                                                                                     "Kind":  "Saves",
+                                                                                     "Portable":  "Game Saves\\Ember Blade",
+                                                                                     "Local":  "%APPDATA%\\Ember Blade",
+                                                                                     "Method":  "Junction",
+                                                                                     "Policy":  "Ask",
+                                                                                     "PerPC":  false,
+                                                                                     "Verified":  false,
+                                                                                     "Source":  "seed",
+                                                                                     "Expect":  "slot0.dat"
+                                                                                 }
+                                                                             ]
+                                                           },
+                  "Schoolyard - Scholarship Edition":  {
+                                                           "Exe":  "Games\\Schoolyard - Scholarship Edition\\Schoolyard.exe",
+                                                           "Locations":  [
+                                                                             {
+                                                                                 "Kind":  "Saves",
+                                                                                 "Portable":  "Game Saves\\Schoolyard Scholarship Edition",
+                                                                                 "Local":  "%USERPROFILE%\\Documents\\Schoolyard Scholarship Edition",
+                                                                                 "Method":  "Junction",
+                                                                                 "Policy":  "Ask",
+                                                                                 "PerPC":  false,
+                                                                                 "Verified":  false,
+                                                                                 "Source":  "seed"
+                                                                             }
+                                                                         ]
+                                                       },
+                  "Cave Crawlers II":  {
+                                           "Exe":  "Games\\Cave Crawlers II\\Cave Crawlers II\\Crawlers.exe",
+                                           "Locations":  [
+                                                             {
+                                                                 "Kind":  "Saves",
+                                                                 "Portable":  "Game Saves\\Cave Crawlers II",
+                                                                 "Local":  "%PUBLIC%\\Documents\\SampleStore\\Cave Crawlers II\\1000000000000001",
+                                                                 "Method":  "CopySync",
+                                                                 "Policy":  "PortableWins",
+                                                                 "PerPC":  false,
+                                                                 "Verified":  false,
+                                                                 "Source":  "seed",
+                                                                 "RequireSub":  "SaveGames",
+                                                                 "LocalBackup":  "LocalParent",
+                                                                 "ProcessName":  "Crawlers"
+                                                             }
+                                                         ]
+                                       }
+              }
+}

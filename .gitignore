@@ -1,0 +1,24 @@
+# personal data: never commit
+steamgriddb.key
+*.key
+*.key.tmp
+PortableGameHub.json
+PortableGameHub.json.*
+PortableSaves.json
+PortableSaves.json.*
+Cache/
+Covers/
+Logs/
+history.jsonl
+Games/
+Game Saves/
+
+# build output and archives
+*.exe
+*.zip
+dist/
+
+# test data (fake SSD, fake PC profiles, screenshots)
+.testdata/
+TestSSD/
+screenshots-*/

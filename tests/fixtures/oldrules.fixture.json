@@ -1,0 +1,41 @@
+{
+    "Version":  1,
+    "Games":  {
+                  "Schoolyard - Scholarship Edition":  {
+                                                           "SaveMethod":  "Junction",
+                                                           "PortableSave":  "Game Saves\\Schoolyard Scholarship Edition",
+                                                           "LocalSave":  "%MYDOCUMENTS%\\Schoolyard Scholarship Edition"
+                                                       },
+                  "Paw Quest III":  {
+                                        "SaveMethod":  "Junction",
+                                        "PortableSave":  "Game Saves\\Paw Quest III",
+                                        "LocalSave":  "%LOCALLOW%\\Sample Studio\\Paw Quest III"
+                                    },
+                  "Inkwell":  {
+                                  "SaveMethod":  "Junction",
+                                  "PortableSave":  "Game Saves\\Inkwell",
+                                  "LocalSave":  "%APPDATA%\\Inkwell"
+                              },
+                  "Outer Zone - Rogue":  {
+                                             "SaveMethod":  "Junction",
+                                             "PortableSave":  "Game Saves\\Outer Zone - Rogue",
+                                             "LocalSave":  "%APPDATA%\\Outer Zone - Rogue"
+                                         },
+                  "Brawlforce":  {
+                                     "SaveMethod":  "Portable",
+                                     "PortableSave":  "Games\\Brawlforce\\Saves",
+                                     "LocalSave":  null
+                                 },
+                  "Arena Clash - Fighting Souls":  {
+                                                       "SaveMethod":  "Manual",
+                                                       "PortableSave":  "Game Saves\\Arena Clash",
+                                                       "LocalSave":  null,
+                                                       "Note":  "Original location: %LOCALAPPDATA%\\ArenaStudio\\Saved. Needs inspection before redirection."
+                                                   },
+                  "Street Tales 4":  {
+                                         "SaveMethod":  "Manual",
+                                         "PortableSave":  null,
+                                         "LocalSave":  null
+                                     }
+              }
+}
