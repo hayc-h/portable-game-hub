@@ -145,6 +145,13 @@ NAdd { for ($i = 0; $i -lt 9; $i++) { [void](NKey 'Tab') } }
 NAdd { NCheck 'Tab wraps round to the grid, selection unchanged' ($script:GameList.IsKeyboardFocusWithin -and (NSel) -eq 1) }
 NAdd { [void]$script:HintChips['Sort'].Focus(); $m = New-Object System.Windows.Input.MouseButtonEventArgs([System.Windows.Input.Mouse]::PrimaryDevice, 0, [System.Windows.Input.MouseButton]::Left); $m.RoutedEvent = [System.Windows.UIElement]::PreviewMouseLeftButtonDownEvent; $script:HintChips['Sort'].RaiseEvent($m); Click 'Sort' }
 NAdd { NCheck 'a mouse click on a chip runs it and hands focus back to the grid' ((Sort-Now) -eq 'Recent' -and $script:GameList.IsKeyboardFocusWithin); Set-Setting 'Sort' 'AZ' }
+NAdd { NPost { $script:PickResult = Show-PadBrowser 'folder' 'Pick a folder' (Join-Path $env:PGH_TEST_PROFILE 'AppData\Roaming') 'x' } }
+NAdd (NWait { $script:DlgStack.Count -eq 1 -and -not (Top).State.Loading } 60 'folder picker')
+NAdd { $script:PickStart = [string](Top).State.Cur; ClickBack }
+NAdd (NWait { $script:DlgStack.Count -eq 1 -and -not (Top).State.Loading } 60 'folder picker after BACK')
+NAdd { NCheck 'BACK in the folder picker goes up one level, like B' ([string](Top).State.Cur -eq (Browser-Parent $script:PickStart)); $script:PickN = 0 }
+for ($i = 0; $i -lt 12; $i++) { NAdd { if ($script:DlgStack.Count -gt 0 -and -not (Top).State.Loading) { ClickBack } } }
+NAdd { NCheck 'repeated BACK closes the picker without choosing; the app stays open' ($script:DlgStack.Count -eq 0 -and -not $script:PickResult -and $script:Window.IsVisible) }
 NAdd { Set-Item function:script:Check-PadConnection $script:RealCheck }
 NAdd { $s = "CHIP RESULT: $($script:NPass) passed, $($script:NFail) failed"; Add-Content -LiteralPath $script:NavLog -Value $s; $script:Window.Close() }
 $script:NDrv = New-Object Windows.Threading.DispatcherTimer

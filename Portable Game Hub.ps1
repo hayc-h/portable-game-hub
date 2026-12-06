@@ -689,7 +689,8 @@ $script:BrowserSkeleton = @'
   <Border Name="DFrame" BorderBrush="#7AD0FF" BorderThickness="4" Background="#0E1526">
     <Grid Margin="36,26,36,20">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <TextBlock Name="DTitle" Grid.Row="0" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Name="DTitle" Grid.Row="0" FontSize="34" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" Margin="0,0,150,0"/>
+      <Button Name="DBack" Grid.Row="0" Content="BACK" ToolTip="Up one level / close  (Esc)" Focusable="False" FontSize="16" Padding="18,6" HorizontalAlignment="Right" VerticalAlignment="Top"/>
       <TextBlock Name="BPath" Grid.Row="1" FontSize="20" Foreground="#9AD7FF" TextTrimming="CharacterEllipsis" Margin="0,6,0,12"/>
       <Grid Grid.Row="2">
         <Grid.ColumnDefinitions><ColumnDefinition Width="440"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -4953,7 +4954,7 @@ $xamlText = @'
       </StackPanel>
       <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
         <TextBlock Name="CountLabel" Text="0 GAMES" FontSize="22" FontWeight="SemiBold" Foreground="#D5E0F2" HorizontalAlignment="Right"/>
-        <WrapPanel Name="HintBar" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0" MaxWidth="1000"/>
+        <WrapPanel Name="HintBar" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0" MaxWidth="1100"/>
       </StackPanel>
     </DockPanel>
 

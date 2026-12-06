@@ -23,7 +23,7 @@ Test-Pad and Test-Window are timing-sensitive: run them alone.
 ## Added after v1.3
 | Suite | Result |
 |---|---|
-| Test-Chips (header chips and shortcuts) | 42 passed |
+| Test-Chips (header chips and shortcuts) | 44 passed |
 | Test-Key (badge list completeness, KEY screen) | 20 passed |
 
 The other suites above were re-run after these changes with the same results.
